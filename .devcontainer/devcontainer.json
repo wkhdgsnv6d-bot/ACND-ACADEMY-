@@ -1,0 +1,36 @@
+{
+  "name": "Ascend Business Mastery",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+
+  // Install dependencies once when the codespace is built, then start the study
+  // platform every time it is attached, so opening the codespace is enough.
+  "postCreateCommand": "npm install",
+  "postAttachCommand": {
+    "platform": "npm run dev"
+  },
+  "waitFor": "postCreateCommand",
+
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Ascend Business Mastery",
+      "onAutoForward": "openBrowserOnce"
+    }
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss"
+      ]
+    }
+  },
+
+  "remoteEnv": {
+    // Read from a Codespaces secret of the same name if one is set. Optional —
+    // only the AI Tutor, role-play and free-text grading need it.
+    "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}"
+  }
+}
