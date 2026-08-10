@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { MasteryBadge, PageHeader, Pill, Section, formatDate } from "@/components/ui";
 import { StackReviewForm } from "@/components/StackReviewForm";
 import { requireUser } from "@/lib/auth";
-import { DIMENSION_LABELS, compositeMastery } from "@/lib/mastery";
+import { DIMENSION_LABELS } from "@/lib/mastery";
 import { getStackReviews, getToolBySlug, getToolLabs, getToolLessons, getToolSkillMastery } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 export type NavItem = {
   href: string;
@@ -24,8 +24,14 @@ export function Shell({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  // Close the mobile drawer whenever the route changes.
-  useEffect(() => setOpen(false), [pathname]);
+  // Close the mobile drawer whenever the route changes. Adjusting state during
+  // render (rather than in an effect) avoids a second render pass with the
+  // drawer still open over the new page.
+  const [drawerPath, setDrawerPath] = useState(pathname);
+  if (drawerPath !== pathname) {
+    setDrawerPath(pathname);
+    setOpen(false);
+  }
 
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : pathname.startsWith(href);
@@ -134,16 +140,36 @@ export function Shell({
   );
 }
 
+/**
+ * The chosen theme lives in localStorage, which an inline script in the document
+ * head applies before first paint. Reading it through useSyncExternalStore keeps
+ * React subscribed to that external store instead of syncing it in an effect, and
+ * gives the server pass a defined "system" snapshot to render.
+ */
+type Theme = "system" | "dark" | "light";
+
+let themeListeners: Array<() => void> = [];
+
+function subscribeTheme(onChange: () => void) {
+  themeListeners.push(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    themeListeners = themeListeners.filter((l) => l !== onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function readTheme(): Theme {
+  const stored = localStorage.getItem("ascend-theme");
+  return stored === "dark" || stored === "light" ? stored : "system";
+}
+
+const readServerTheme = (): Theme => "system";
+
 function ThemeToggle({ compact = false }: { compact?: boolean }) {
-  const [theme, setTheme] = useState<"system" | "dark" | "light">("system");
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, readServerTheme);
 
-  useEffect(() => {
-    const stored = localStorage.getItem("ascend-theme");
-    if (stored === "dark" || stored === "light") setTheme(stored);
-  }, []);
-
-  function apply(next: "system" | "dark" | "light") {
-    setTheme(next);
+  function apply(next: Theme) {
     if (next === "system") {
       localStorage.removeItem("ascend-theme");
       document.documentElement.removeAttribute("data-theme");
@@ -151,6 +177,7 @@ function ThemeToggle({ compact = false }: { compact?: boolean }) {
       localStorage.setItem("ascend-theme", next);
       document.documentElement.setAttribute("data-theme", next);
     }
+    for (const listener of themeListeners) listener();
   }
 
   const next = theme === "dark" ? "light" : theme === "light" ? "system" : "dark";

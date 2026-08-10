@@ -2,7 +2,7 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 
 import { db, projectEvidence } from "@/db";
-import { Bar, PageHeader, Pill, Section } from "@/components/ui";
+import { Bar, PageHeader, Pill } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { getProjects } from "@/lib/queries";
 

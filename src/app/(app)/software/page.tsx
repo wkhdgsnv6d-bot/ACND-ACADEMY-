@@ -46,10 +46,14 @@ export default async function SoftwarePage() {
     if (!existing || r.review.reviewedAt > existing) lastReviewByTool.set(r.toolSlug, r.review.reviewedAt);
   }
 
+  // Server Component rendered per request (force-dynamic), so reading the clock
+  // here is intended — the stack-review due dates are relative to "now".
+  // eslint-disable-next-line react-hooks/purity
+  const nowSeconds = Date.now() / 1000;
   const dueForReview = tools.filter((t) => {
     const last = lastReviewByTool.get(t.slug);
     if (!last) return t.tier === "MASTER";
-    return Date.now() / 1000 - last > reviewMonths * 30 * 86400;
+    return nowSeconds - last > reviewMonths * 30 * 86400;
   });
 
   const masterCount = tools.filter((t) => t.tier === "MASTER").length;

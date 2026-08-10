@@ -10,7 +10,7 @@ const DB_PATH = process.env.ASCEND_DB_PATH ?? path.join(process.cwd(), "data", "
 const MIGRATIONS = path.join(process.cwd(), "drizzle");
 
 declare global {
-  // eslint-disable-next-line no-var
+   
   var __ascendDb: ReturnType<typeof create> | undefined;
 }
 

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { and, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { db, lessons as lessonsTable, modules as modulesTable, questions as questionsTable, topics } from "@/db";
 import { QuizEngine, type QuizQuestion } from "@/components/QuizEngine";
@@ -110,6 +110,10 @@ export default async function QuizPage({
         scopeLabel={label}
         mode={examMode}
         backHref={backHref}
+        // Generated per request in this Server Component so the SSR and hydration
+        // passes shuffle identically; a fresh attempt gets a fresh order.
+        // eslint-disable-next-line react-hooks/purity
+        seed={Math.floor(Math.random() * 2147483647)}
       />
     </div>
   );

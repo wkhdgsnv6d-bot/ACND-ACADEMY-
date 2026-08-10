@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { submitQuiz, type SubmittedAnswer } from "@/lib/actions";
 
@@ -51,7 +51,7 @@ const TYPE_LABEL: Record<string, string> = {
   "sales-response": "Sales response",
 };
 
-/** Deterministic shuffle so a reload doesn't reorder mid-attempt. */
+/** Deterministic given a seed, so the SSR and hydration passes agree on the order. */
 function shuffle<T>(items: T[], seed: number): T[] {
   const out = [...items];
   let s = seed;
@@ -70,6 +70,7 @@ export function QuizEngine({
   scopeLabel,
   mode,
   backHref,
+  seed,
 }: {
   questions: QuizQuestion[];
   scope: string;
@@ -77,8 +78,13 @@ export function QuizEngine({
   scopeLabel: string;
   mode: "practice" | "exam";
   backHref: string;
+  /**
+   * Randomisation seed, generated on the server so the shuffle is identical in the
+   * SSR pass and during hydration. Deriving it here from Date.now() would reorder
+   * the questions between the two renders and fail hydration.
+   */
+  seed: number;
 }) {
-  const seed = useRef(Math.floor(Date.now() / 1000)).current;
   const ordered = useMemo(() => shuffle(questions, seed), [questions, seed]);
 
   const [index, setIndex] = useState(0);
@@ -88,7 +94,12 @@ export function QuizEngine({
   const [percentage, setPercentage] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const startedAt = useRef(Date.now()).current;
+  // Stamped after mount rather than during render: reading the clock while rendering
+  // is impure and would differ between the server pass and hydration.
+  const startedAt = useRef(0);
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
 
   if (ordered.length === 0) {
     return (
@@ -242,7 +253,7 @@ export function QuizEngine({
         scopeLabel,
         mode,
         answers: payload,
-        seconds: Math.round((Date.now() - startedAt) / 1000),
+        seconds: startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0,
       });
       if (res.ok) {
         setResults(res.results);
