@@ -14,10 +14,31 @@ system for one operator's training, and it is built around a single principle:
 
 ## Running it
 
+### In the browser (GitHub Codespaces)
+
+No local install. From the repository on GitHub: **Code → Codespaces → Create
+codespace on this branch**. The devcontainer installs dependencies, starts the
+platform and forwards port 3000, so a tab opens on the running app. Works from
+Safari, an iPad or a phone.
+
+Note that every mutation here is a Server Action, and Next.js aborts those when the
+browser's origin does not match the host it sees — which is exactly what a forwarded
+`*.app.github.dev` URL does. `serverActions.allowedOrigins` in `next.config.ts`
+permits it; removing those entries breaks sign-in with a 500.
+
+To enable the AI Tutor, add `ANTHROPIC_API_KEY` as a Codespaces secret on the
+repository rather than committing it.
+
+### Locally
+
 ```bash
 npm install
 npm run dev          # http://localhost:3000
 ```
+
+Requires Node 20 or newer. `better-sqlite3` ships prebuilt binaries for macOS,
+Windows and Linux, so no compiler toolchain is needed. Keep the terminal running —
+`localhost:3000` only answers while the dev server is up.
 
 On first boot the app creates a SQLite database at `data/ascend.db`, applies the
 migrations in `drizzle/`, and seeds the curriculum. The first visit to `/login` shows a
